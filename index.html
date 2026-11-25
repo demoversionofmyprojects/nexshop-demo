@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Nex Shop</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Anton&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070708; --bg2:#0d0e10; --line:#1b1d21; --line2:#2a2d33;
+  --fg:#ececee; --mute:#7c808a; --blue:#2f6bff; --blue2:#6f9bff;
+  --head:'Oswald',sans-serif; --ghost:'Anton',sans-serif; --body:'Inter',sans-serif; --mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:14px}
+*{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+body{min-height:100vh;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+body.lock{overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.mono{font-family:var(--mono);letter-spacing:.04em}
+/* великий бренд-контур, що вилазить за край */
+.ghost{position:absolute;font-family:var(--ghost);text-transform:uppercase;white-space:nowrap;color:rgba(111,155,255,.09);pointer-events:none;line-height:1;letter-spacing:.01em}
+
+/* шапка */
+header{position:sticky;top:0;z-index:10;background:rgba(7,7,8,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:14px 16px 12px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.logo{font-family:var(--head);font-weight:700;font-size:24px;letter-spacing:.02em;text-transform:uppercase}
+.logo b{color:var(--blue)}
+.cart-btn{display:flex;align-items:center;gap:8px;border:1px solid var(--line2);padding:8px 12px;font-family:var(--mono);font-size:12px;text-transform:uppercase}
+.cart-btn .n{background:var(--blue);color:#fff;min-width:18px;height:18px;display:grid;place-items:center;font-size:11px;padding:0 4px}
+
+/* пошук */
+.search{position:relative;display:flex;height:48px;border:1px solid var(--line2);background:var(--bg2);overflow:hidden}
+.search:focus-within{border-color:var(--blue)}
+.search .ghost{right:-14px;top:50%;font-size:34px;transform:translateY(-50%);transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .7s,filter .7s,letter-spacing .7s}
+.search .ghost.out{transform:translate(-25%,-50%);opacity:0;filter:blur(8px);letter-spacing:.2em;transition-timing-function:cubic-bezier(.6,0,.8,.4)}
+.search .ghost.pre{transform:translate(35%,-50%);opacity:0;filter:blur(8px);letter-spacing:.2em;transition:none}
+.search input{position:relative;flex:1;min-width:0;background:none;border:0;outline:0;color:var(--fg);font-family:var(--mono);font-size:13px;padding:0 14px;text-transform:uppercase}
+.search input::placeholder{color:var(--mute)}
+.search .clr{position:relative;width:44px;color:var(--mute);font-size:18px;display:none}
+.search.has .clr{display:block}
+.search.has .ghost{opacity:.35}
+
+/* бренди */
+.brands{display:flex;gap:6px;overflow-x:auto;padding:12px 16px 0;scrollbar-width:none}
+.brands::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line2);padding:8px 12px;font-family:var(--head);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.chip.on{border-color:var(--blue);color:#fff;background:rgba(47,107,255,.14)}
+.meta{display:flex;justify-content:space-between;padding:14px 16px 10px;font-family:var(--mono);font-size:11px;color:var(--mute);text-transform:uppercase}
+.meta select{background:none;border:0;color:var(--fg);font:inherit;text-transform:uppercase;outline:0}
+.meta select option{background:var(--bg2)}
+
+/* картки */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px}
+.card{background:var(--bg);border:1px solid var(--line);overflow:hidden;position:relative;text-align:left;animation:rise .5s cubic-bezier(.2,.8,.2,1) both;transition:transform .15s}
+.card:active{transform:scale(.97)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+.ph{position:relative;aspect-ratio:3/4;overflow:hidden;
+  background:radial-gradient(120% 70% at 50% 100%,rgba(47,107,255,.16),transparent 60%),
+             repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.015) 3px 4px),var(--bg2)}
+.card .ph .ghost{writing-mode:vertical-rl;transform:rotate(180deg);left:-12px;bottom:-8px;font-size:58px}
+.ph svg.item{position:absolute;left:50%;top:50%;width:62%;transform:translate(-50%,-46%);stroke:var(--blue2);fill:none;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 10px rgba(47,107,255,.5));transition:transform .4s}
+.card:hover svg.item{transform:translate(-50%,-50%) rotate(-4deg)}
+/* кути видошукача */
+.ph .cr{position:absolute;inset:10px;pointer-events:none;
+  background:
+   linear-gradient(var(--line2),var(--line2)) 0 0/10px 1px no-repeat, linear-gradient(var(--line2),var(--line2)) 0 0/1px 10px no-repeat,
+   linear-gradient(var(--line2),var(--line2)) 100% 100%/10px 1px no-repeat, linear-gradient(var(--line2),var(--line2)) 100% 100%/1px 10px no-repeat}
+.ph .badge{position:absolute;right:10px;top:10px;font-family:var(--mono);font-size:10px;padding:3px 6px;border:1px solid var(--line2);background:var(--bg);text-transform:uppercase}
+.ph .badge.new{border-color:var(--blue);color:var(--blue2)}
+.ph .add{position:absolute;right:10px;bottom:10px;width:34px;height:34px;border:1px solid var(--blue);background:rgba(7,7,8,.6);color:var(--blue2);display:grid;place-items:center;transition:background .2s}
+.ph .add svg{width:14px;height:14px;stroke:currentColor;stroke-width:2;fill:none}
+.ph .add.in{background:var(--blue);color:#fff}
+.info{padding:10px 12px 14px;border-top:1px solid var(--line)}
+.info .br{font-family:var(--head);font-weight:600;font-size:11px;letter-spacing:.12em;color:var(--blue2);text-transform:uppercase}
+.info .nm{font-size:12px;line-height:1.3;margin-top:4px;height:31px;overflow:hidden}
+.info .pr{margin-top:8px;font-family:var(--mono);font-weight:700;font-size:14px}
+.old{font-weight:400;color:var(--mute);text-decoration:line-through;font-size:11px;margin-left:6px}
+.empty{padding:60px 16px;text-align:center;font-family:var(--mono);color:var(--mute);text-transform:uppercase;font-size:12px}
+
+/* шторки */
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.7);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+.veil.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;background:var(--bg);border-top:2px solid var(--blue);transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1);z-index:21;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.sheet.on{transform:none}
+.x{position:absolute;right:12px;top:12px;width:38px;height:38px;background:var(--bg);border:1px solid var(--line2);font-size:18px;z-index:3}
+
+/* товар */
+#pSheet{top:0;max-height:none;border-top:0;padding-bottom:0}
+.hero{aspect-ratio:auto;height:56vh;min-height:320px;
+  background:radial-gradient(80% 60% at 50% 70%,rgba(47,107,255,.25),transparent 65%),
+             repeating-linear-gradient(90deg,transparent 0 39px,rgba(255,255,255,.03) 39px 40px),
+             repeating-linear-gradient(0deg,transparent 0 39px,rgba(255,255,255,.03) 39px 40px),var(--bg2)}
+.hero .ghost{font-size:120px;left:-10px;bottom:-22px;color:rgba(111,155,255,.12);animation:drift 9s linear infinite alternate}
+@keyframes drift{to{transform:translateX(-30%)}}
+.hero svg.item{width:58%;max-width:300px;top:46%;animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translate(-50%,-52%) rotate(-3deg)}}
+.hero .cr{inset:16px}
+.hero .tags{position:absolute;left:18px;bottom:18px;display:flex;gap:6px}
+.hero .tags span{font-family:var(--mono);font-size:10px;padding:4px 7px;border:1px solid var(--line2);background:rgba(7,7,8,.7);text-transform:uppercase}
+.hero .tags span.b{border-color:var(--blue);color:var(--blue2)}
+.det{padding:20px 16px 28px}
+.det > *{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.det > *:nth-child(2){animation-delay:.05s}.det > *:nth-child(3){animation-delay:.1s}.det > *:nth-child(4){animation-delay:.15s}.det > *:nth-child(5){animation-delay:.2s}.det > *:nth-child(6){animation-delay:.25s}
+.det .br{font-family:var(--head);font-weight:700;font-size:32px;line-height:1;text-transform:uppercase;color:var(--blue)}
+.det h2{font-size:17px;font-weight:500;margin-top:8px}
+.specs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);margin-top:20px}
+.specs div{padding:10px 12px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.specs div:nth-child(2n){border-right:0}.specs div:nth-last-child(-n+2){border-bottom:0}
+.specs small{display:block;font-family:var(--mono);font-size:10px;color:var(--mute);text-transform:uppercase}
+.specs b{font-family:var(--mono);font-size:12px;font-weight:700}
+.lbl{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--mute);text-transform:uppercase;margin:22px 0 8px}
+.sizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px}
+.sizes button{height:46px;border:1px solid var(--line2);font-family:var(--mono);font-size:13px;transition:background .15s}
+.sizes button.on{background:var(--blue);color:#fff}
+.det p{color:var(--mute);line-height:1.55;font-size:13px}
+.buy{position:sticky;bottom:0;z-index:4;display:flex;align-items:stretch;border-top:1px solid var(--line2);background:rgba(7,7,8,.95);backdrop-filter:blur(10px);padding-bottom:env(safe-area-inset-bottom)}
+.buy .pr{flex:1;padding:12px 16px;font-family:var(--mono);font-weight:700;font-size:18px;display:flex;flex-direction:column;justify-content:center}
+.buy .pr small{font-weight:400;font-size:10px;color:var(--mute);text-transform:uppercase}
+.big{width:100%;height:52px;margin-top:22px;background:var(--blue);color:#fff;font-family:var(--head);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.buy .big{width:auto;flex:1.2;margin:0;height:64px}
+.big:disabled{background:var(--line2);color:var(--mute)}
+
+/* кошик */
+.sheet h3{font-family:var(--head);font-weight:700;font-size:18px;text-transform:uppercase;padding:20px 16px 14px;border-bottom:1px solid var(--line)}
+.row{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);align-items:center}
+.row .th{position:relative;width:56px;height:70px;flex:none;background:var(--bg2);border:1px solid var(--line)}
+.row .th svg{position:absolute;inset:8px;stroke:var(--blue2);fill:none;stroke-width:2}
+.row .t{flex:1;min-width:0}
+.row .t b{display:block;font-family:var(--head);font-size:10px;letter-spacing:.08em;color:var(--blue);text-transform:uppercase}
+.row .t div{font-size:12px;margin-top:3px}
+.row .t small{font-family:var(--mono);color:var(--mute);font-size:11px}
+.qty{display:flex;align-items:center;border:1px solid var(--line2)}
+.qty button{width:30px;height:30px}
+.qty span{width:24px;text-align:center;font-family:var(--mono);font-size:12px}
+.sum{display:flex;justify-content:space-between;padding:18px 16px 0;font-family:var(--mono);text-transform:uppercase}
+.sum b{font-size:18px}
+
+.toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));background:var(--blue);color:#fff;padding:14px;font-family:var(--mono);font-size:12px;text-transform:uppercase;transform:translateY(150%);transition:transform .25s;z-index:30}
+.toast.on{transform:none}
+/* ПК */
+@media (min-width:768px){
+  body{padding-bottom:60px}
+  header,.brands,.meta,.grid{padding-left:max(24px,calc((100vw - 1240px)/2));padding-right:max(24px,calc((100vw - 1240px)/2))}
+  header{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:32px;padding-top:18px;padding-bottom:18px}
+  .top{display:contents}
+  .logo{font-size:28px;grid-column:1}
+  .search{grid-column:2;grid-row:1;height:52px;max-width:640px;width:100%;justify-self:center}
+  .search .ghost{font-size:42px}
+  .cart-btn{grid-column:3;padding:12px 16px}
+  .brands{padding-top:20px;flex-wrap:wrap}
+  .chip:hover{color:#fff;border-color:var(--mute)}
+  .meta{padding-top:20px;padding-bottom:14px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+  .card{transition:transform .2s,border-color .2s}
+  .card:hover{border-color:var(--blue);transform:translateY(-4px)}
+  .card .ph .ghost{font-size:72px}
+  .info .nm{font-size:13px}
+  .ph .add:hover{background:var(--blue);color:#fff}
+
+  /* товар — модалка у дві колонки */
+  #pSheet{top:50%;left:50%;right:auto;bottom:auto;width:min(1040px,92vw);height:min(660px,88vh);border:1px solid var(--line2);
+    display:grid;grid-template-columns:1.1fr 1fr;grid-template-rows:1fr auto;
+    transform:translate(-50%,-46%);opacity:0;pointer-events:none;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s}
+  #pSheet.on{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}
+  .hero{grid-row:1/3;position:sticky;top:0;height:min(660px,88vh);min-height:0}
+  .hero .ghost{font-size:160px}
+  .det{padding:32px 32px 28px}
+  .det .br{font-size:40px}
+  .buy{grid-column:2}
+  .sizes button:hover{border-color:var(--blue)}
+
+  /* кошик — панель справа */
+  #cSheet{left:auto;top:0;width:440px;max-height:none;border-top:0;border-left:2px solid var(--blue);transform:translateX(100%)}
+  #cSheet.on{transform:none}
+  .toast{left:auto;right:24px;width:360px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top">
+    <div class="logo">Nex <b>Shop</b></div>
+    <button class="cart-btn" id="cartBtn">Кошик <span class="n" id="cartN">0</span></button>
+  </div>
+  <label class="search" id="search">
+    <span class="ghost" id="brandTag">Balenciaga</span>
+    <input id="q" type="search" placeholder="Пошук товарів" autocomplete="off">
+    <button class="clr" id="clr" type="button">×</button>
+  </label>
+</header>
+
+<div class="brands" id="brands"></div>
+<div class="meta"><span id="count"></span>
+  <select id="sort">
+    <option value="new">Новинки</option>
+    <option value="asc">Ціна ↑</option>
+    <option value="desc">Ціна ↓</option>
+  </select>
+</div>
+<main class="grid" id="grid"></main>
+
+<div class="veil" id="veil"></div>
+<section class="sheet" id="pSheet"></section>
+<section class="sheet" id="cSheet"></section>
+<div class="toast" id="toast"></div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready(); tg?.expand();
+tg?.setHeaderColor?.('#070708'); tg?.setBackgroundColor?.('#070708');
+
+// контурні силуети замість фото, viewBox 0 0 100 100
+const ICON = {
+  shoe:'<path d="M8 66V52c10-1 20-6 27-16l8 3c6 10 18 14 32 15 10 1 17 5 17 12z"/><path d="M8 66h84v7H8z"/><path d="M38 44l6 4M42 40l6 4M46 37l6 4"/>',
+  hoodie:'<path d="M38 14c4 10 20 10 24 0l18 8 10 46-11 3-6-30v47H27V41l-6 30-11-3 10-46z"/><path d="M38 14c-2 12 4 20 12 20s14-8 12-20"/><path d="M36 66h28v12H36z"/>',
+  tee:'<path d="M36 16c4 8 24 8 28 0l20 10-8 16-10-4v48H34V38l-10 4-8-16z"/><path d="M38 17c4 6 20 6 24 0"/>',
+  jacket:'<path d="M36 14l14 8 14-8 18 8 10 48-11 3-7-32v47H26V41l-7 32-11-3 10-48z"/><path d="M50 22v66M36 14l4 20 10-12M64 14l-4 20-10-12"/><path d="M30 60h12M58 60h12"/>',
+  scarf:'<path d="M30 12h40v20H30z"/><path d="M34 32v52h14V32M52 32v40h14V32"/><path d="M34 84v6M38 84v6M42 84v6M46 84v6M52 72v6M56 72v6M60 72v6M64 72v6"/>',
+};
+const svg = (c, cls='item') => `<svg class="${cls}" viewBox="0 0 100 100">${ICON[c]}</svg>`;
+const PLUS = '<svg viewBox="0 0 14 14"><path d="M7 1v12M1 7h12"/></svg>', CHECK = '<svg viewBox="0 0 14 14"><path d="M2 7l3.5 3.5L12 3"/></svg>';
+
+// shortcut: демо-дані захардкоджені, при підключенні бекенду замінити на fetch
+const P = [
+  {id:1, b:'Balenciaga', n:'Кросівки Triple S', c:'shoe', p:42900, s:['40','41','42','43','44'], tag:'new'},
+  {id:2, b:'Balenciaga', n:'Худі Oversize Logo', c:'hoodie', p:31500, s:['S','M','L','XL']},
+  {id:3, b:'Rick Owens', n:'Кеди Ramones High', c:'shoe', p:28700, old:33900, s:['41','42','43'], tag:'-15%'},
+  {id:4, b:'Stone Island', n:'Овершот Nylon Metal', c:'jacket', p:24800, s:['M','L','XL','XXL'], tag:'new'},
+  {id:5, b:'Stone Island', n:'Світшот Crewneck', c:'hoodie', p:11900, s:['S','M','L']},
+  {id:6, b:'Off-White', n:'Футболка Arrows', c:'tee', p:9400, s:['S','M','L','XL']},
+  {id:7, b:'Maison Margiela', n:'Кеди Replica', c:'shoe', p:19800, s:['39','40','41','42','43'], tag:'new'},
+  {id:8, b:'Nike', n:'Air Max 95 Black', c:'shoe', p:7299, old:8499, s:['40','41','42','43','44','45'], tag:'-14%'},
+  {id:9, b:'Nike', n:'Tech Fleece Hoodie', c:'hoodie', p:5599, s:['S','M','L','XL']},
+  {id:10, b:'Acne Studios', n:'Шарф Canada', c:'scarf', p:8900, s:['ONE']},
+  {id:11, b:'Carhartt WIP', n:'Куртка Detroit', c:'jacket', p:9999, s:['M','L','XL']},
+  {id:12, b:'New Balance', n:'Кросівки 990v6', c:'shoe', p:10499, s:['40','41','42','43','44'], tag:'new'},
+];
+const brands = [...new Set(P.map(x => x.b))];
+const desc = 'Оригінальний товар. Доставка Новою Поштою по всій Україні 1–3 дні. Обмін та повернення протягом 14 днів.';
+const st = {q:'', brand:null, sort:'new', cart:[], sel:null, size:null};
+
+const $ = id => document.getElementById(id);
+const uah = v => v.toLocaleString('uk-UA').replace(/,/g,' ') + ' ₴';
+const haptic = t => tg?.HapticFeedback?.impactOccurred?.(t || 'light');
+const inCart = id => st.cart.some(c => c.id === id);
+const badge = x => x.tag ? `<div class="badge ${x.tag==='new'?'new':''}">${x.tag==='new'?'Новинка':x.tag}</div>` : '';
+
+function render(){
+  $('brands').innerHTML = [null, ...brands].map(b =>
+    `<button class="chip ${st.brand===b?'on':''}" data-brand="${b??''}">${b ?? 'Усі'}</button>`).join('');
+  const q = st.q.trim().toLowerCase();
+  let list = P.filter(x => (!st.brand || x.b === st.brand) && (!q || (x.b+' '+x.n).toLowerCase().includes(q)));
+  if (st.sort === 'asc') list.sort((a,b) => a.p - b.p);
+  if (st.sort === 'desc') list.sort((a,b) => b.p - a.p);
+  $('count').textContent = `Товарів: ${list.length}`;
+  $('grid').innerHTML = list.length ? list.map((x,i) => `
+    <div class="card" data-open="${x.id}" style="animation-delay:${Math.min(i,8)*40}ms">
+      <div class="ph">
+        <span class="ghost">${x.b}</span>${svg(x.c)}<div class="cr"></div>
+        ${badge(x)}
+        <span class="add ${inCart(x.id)?'in':''}" data-add="${x.id}">${inCart(x.id)?CHECK:PLUS}</span>
+      </div>
+      <div class="info"><div class="br">${x.b}</div><div class="nm">${x.n}</div>
+        <div class="pr">${uah(x.p)}${x.old ? `<span class="old">${uah(x.old)}</span>` : ''}</div></div>
+    </div>`).join('') : '<div class="empty" style="grid-column:1/-1;background:var(--bg)">Нічого не знайдено</div>';
+  const n = st.cart.reduce((s,c) => s + c.q, 0);
+  $('cartN').textContent = n;
+  syncMainButton(n);
+}
+
+// бренд у пошуку: обраний бренд або ротація
+let bi = 0;
+function setTag(t){
+  const el = $('brandTag'); if (el.textContent === t) return;
+  el.classList.add('out');
+  setTimeout(() => {
+    el.textContent = t; el.classList.replace('out', 'pre');
+    el.offsetWidth; // reflow, щоб новий бренд в'їхав справа
+    el.classList.remove('pre');
+  }, 550);
+}
+setInterval(() => { if (!st.brand) setTag(brands[bi = (bi+1) % brands.length]); }, 5500);
+
+function open(id){
+  const x = P.find(p => p.id === id); st.sel = x; st.size = x.s.length === 1 ? x.s[0] : null;
+  drawProduct(); $('pSheet').scrollTop = 0; show('pSheet'); haptic();
+}
+function drawProduct(){
+  const x = st.sel;
+  $('pSheet').innerHTML = `
+    <div class="ph hero">
+      <span class="ghost">${x.b} ${x.b}</span>${svg(x.c)}<div class="cr"></div>
+      <button class="x" data-close>×</button>
+      <div class="tags">${x.tag ? `<span class="b">${x.tag==='new'?'Новинка':x.tag}</span>` : ''}<span>Оригінал</span><span>В наявності</span></div>
+    </div>
+    <div class="det">
+      <div class="br">${x.b}</div>
+      <h2>${x.n}</h2>
+      <div class="specs">
+        <div><small>Артикул</small><b>NX-${String(x.id*7919).slice(-5)}</b></div>
+        <div><small>Сезон</small><b>FW 26</b></div>
+        <div><small>Доставка</small><b>1–3 дні</b></div>
+        <div><small>Повернення</small><b>14 днів</b></div>
+      </div>
+      <div class="lbl"><span>Розмір</span><span>${st.size ? 'Обрано: ' + st.size : 'Оберіть'}</span></div>
+      <div class="sizes">${x.s.map(s => `<button class="${st.size===s?'on':''}" data-size="${s}">${s}</button>`).join('')}</div>
+      <div><div class="lbl">Опис</div><p>${desc}</p></div>
+    </div>
+    <div class="buy">
+      <div class="pr"><small>Ціна</small>${uah(x.p)}${x.old ? `<span class="old" style="margin:0">${uah(x.old)}</span>` : ''}</div>
+      <button class="big" id="addBig" ${st.size ? '' : 'disabled'}>${st.size ? 'В кошик' : 'Оберіть розмір'}</button>
+    </div>`;
+}
+function add(x, size){
+  const c = st.cart.find(c => c.id === x.id && c.size === size);
+  c ? c.q++ : st.cart.push({id:x.id, size, q:1});
+  haptic('medium'); toast(`${x.b} — додано`); render();
+}
+function drawCart(){
+  const total = st.cart.reduce((s,c) => s + P.find(p => p.id===c.id).p * c.q, 0);
+  $('cSheet').innerHTML = `<h3>Кошик</h3>` + (st.cart.length ? st.cart.map((c,i) => {
+    const x = P.find(p => p.id === c.id);
+    return `<div class="row"><div class="th">${svg(x.c,'')}</div>
+      <div class="t"><b>${x.b}</b><div>${x.n}</div><small>${c.size} · ${uah(x.p)}</small></div>
+      <div class="qty"><button data-q="${i}" data-d="-1">−</button><span>${c.q}</span><button data-q="${i}" data-d="1">+</button></div></div>`;
+  }).join('') + `<div class="sum"><span>Разом</span><b>${uah(total)}</b></div>
+    <div style="padding:0 16px"><button class="big" id="checkout">Оформити замовлення</button></div>`
+  : '<div class="empty">Кошик порожній</div>');
+}
+function show(id){ $('veil').classList.add('on'); $(id).classList.add('on'); document.body.classList.add('lock'); tg?.BackButton?.show(); tg?.MainButton?.hide(); }
+function hide(){ document.querySelectorAll('.sheet.on').forEach(s => s.classList.remove('on')); $('veil').classList.remove('on'); document.body.classList.remove('lock'); tg?.BackButton?.hide(); render(); }
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1600); }
+
+function syncMainButton(n){
+  if (!tg?.MainButton) return;
+  if (n && !document.querySelector('.sheet.on')) {
+    tg.MainButton.setParams({text:`Кошик · ${n}`, color:'#2f6bff', text_color:'#ffffff', is_visible:true});
+  } else tg.MainButton.hide();
+}
+function checkout(){
+  // shortcut: демо — лише показує підтвердження, реальне замовлення через tg.sendData або бекенд
+  st.cart = []; hide(); haptic('heavy');
+  tg?.showAlert ? tg.showAlert('Дякуємо! Менеджер Nex Shop зв\'яжеться з вами.') : toast('Замовлення оформлено');
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-add],[data-open],[data-brand],[data-size],[data-close],[data-q],#addBig,#checkout,#cartBtn,#veil,#clr');
+  if (!t) return;
+  if (t.dataset.add){ e.stopPropagation(); const x = P.find(p => p.id === +t.dataset.add); x.s.length === 1 ? add(x, x.s[0]) : open(x.id); }
+  else if (t.dataset.open) open(+t.dataset.open);
+  else if (t.dataset.brand !== undefined){ st.brand = t.dataset.brand || null; st.brand && setTag(st.brand); haptic(); render(); }
+  else if (t.dataset.size){ st.size = t.dataset.size; haptic(); drawProduct(); document.querySelectorAll('.det > *').forEach(el => el.style.animation = 'none'); }
+  else if (t.dataset.q){ const c = st.cart[+t.dataset.q]; c.q += +t.dataset.d; if (c.q < 1) st.cart.splice(+t.dataset.q, 1); haptic(); drawCart(); render(); }
+  else if (t.id === 'addBig'){ add(st.sel, st.size); hide(); }
+  else if (t.id === 'checkout') checkout();
+  else if (t.id === 'cartBtn'){ drawCart(); show('cSheet'); }
+  else if (t.id === 'clr'){ $('q').value = ''; st.q = ''; $('search').classList.remove('has'); render(); }
+  else hide();
+});
+$('q').addEventListener('input', e => { st.q = e.target.value; $('search').classList.toggle('has', !!st.q); render(); });
+$('sort').addEventListener('change', e => { st.sort = e.target.value; render(); });
+tg?.BackButton?.onClick(hide);
+tg?.MainButton?.onClick(() => { drawCart(); show('cSheet'); tg.MainButton.hide(); });
+
+render();
+</script>
+</body>
+</html>
